@@ -9,7 +9,7 @@ spec:
       app: nats
   template:         
     metadata:
-      labels:
+      labels: 
         app: nats
     spec:            
       priorityClassName: med-app-high
@@ -31,7 +31,7 @@ spec:
             '2' ,
             '-SD' ,
             '-cid' ,
-            'neonhat' # options of the app with the name of the streaming service
+            'medQueue' # options of the app with the name of the streaming service
           ]
           ports:
             - name: client
