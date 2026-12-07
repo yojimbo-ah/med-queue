@@ -1,0 +1,75 @@
+# ---- Backend REST API (rate-limited) ----
+# /api/*  -> backend-srv  (includes /api/payments/checkout/init)
+apiVersion: networking.k8s.io/v1
+kind: Ingress
+metadata:
+  name: backend-api-ingress
+  annotations:
+    nginx.ingress.kubernetes.io/use-regex: "true"
+    # Per client IP, and many users share one IP (venue / campus NAT), so this is
+    # only a coarse flood guard; real limits live per-user in the backend.
+    nginx.ingress.kubernetes.io/limit-rps: "200"
+    nginx.ingress.kubernetes.io/limit-burst-multiplier: "5"
+    nginx.ingress.kubernetes.io/limit-req-status-code: "429"
+spec:
+  ingressClassName: nginx
+  rules:
+    - host: localhost
+      http:
+        paths:
+          - path: /api/?(.*)
+            pathType: ImplementationSpecific
+            backend:
+              service:
+                name: backend-srv
+                port:
+                  number: 8080
+---
+# ---- Socket.io (WebSocket-aware, backend service) ----
+apiVersion: networking.k8s.io/v1
+kind: Ingress
+metadata:
+  name: socket-ingress
+  annotations:
+    nginx.ingress.kubernetes.io/use-regex: "true"
+    nginx.ingress.kubernetes.io/proxy-read-timeout: "3600"
+    nginx.ingress.kubernetes.io/proxy-send-timeout: "3600"
+    nginx.ingress.kubernetes.io/affinity: "cookie"
+    nginx.ingress.kubernetes.io/session-cookie-name: "srv_id"
+    nginx.ingress.kubernetes.io/affinity-mode: "persistent"
+spec:
+  ingressClassName: nginx
+  rules:
+    - host: localhost
+      http:
+        paths:
+          - path: /socket.io/?(.*)
+            pathType: ImplementationSpecific
+            backend:
+              service:
+                name: backend-srv
+                port:
+                  number: 8080
+---
+# ---- Frontend catch-all (must be LAST; handles /payments/success etc.) ----
+apiVersion: networking.k8s.io/v1
+kind: Ingress
+metadata:
+  name: frontend-ingress
+  annotations:
+    nginx.ingress.kubernetes.io/use-regex: "true"
+    # No per-IP limit on the frontend: a page load fetches dozens of static
+    # assets and a shared NAT would trip it immediately.
+spec:
+  ingressClassName: nginx
+  rules:
+    - host: localhost
+      http:
+        paths:
+          - path: /?(.*)
+            pathType: ImplementationSpecific
+            backend:
+              service:
+                name: frontend-srv
+                port:
+                  number: 80

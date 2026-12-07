@@ -1,0 +1,66 @@
+#section that create the deployment and the pod
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: queue-server-depl
+spec:
+  replicas: 1
+  selector:
+    matchLabels: 
+      app: queue-server
+  template: 
+    metadata:
+      labels:
+        app: queue-server
+    spec:
+      priorityClassName: med-app-high
+      automountServiceAccountToken: false
+      containers:
+        - name: queue-server
+          image: ahmed0ahmed/neonhat-track-server
+          imagePullPolicy: IfNotPresent
+          ports:
+            - name: http
+              containerPort: 3000
+          livenessProbe:
+            httpGet:
+              path: /healthz
+              port: http
+            initialDelaySeconds: 15
+            periodSeconds: 10
+            timeoutSeconds: 3
+          readinessProbe:
+            httpGet:
+              path: /readyz
+              port: http
+            initialDelaySeconds: 5
+            periodSeconds: 5
+            timeoutSeconds: 3
+          env: 
+            - name: NATS_CLUSTER_ID
+              value: 'neonhat'
+            - name: NATS_CLIENT_ID
+              valueFrom:
+                fieldRef: 
+                  fieldPath: metadata.name
+            - name: NATS_URL
+              value: 'nats://nats-srv:4222'
+            - name: REDIS_HOST
+              value : track-server-redis-srv
+---
+#kubernets service cluesterip so we can acess the pod
+#default service is clusterip service that why we didint have to
+#specifie it
+apiVersion: v1
+kind: Service
+metadata: 
+  name: queue-server-srv
+  namespace: neonhat-app
+spec: 
+  selector:
+    app: queue-server
+  ports:
+    - name: queue-server
+      protocol: TCP
+      port: 3000
+      targetPort: 3000

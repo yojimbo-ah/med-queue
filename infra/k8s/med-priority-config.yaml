@@ -1,0 +1,11 @@
+# priority used for makiing sure the pods dont close
+# after starting the server 
+
+apiVersion: scheduling.k8s.io/v1
+kind: PriorityClass
+metadata:
+  name: med-app-high
+value: 1000000000
+globalDefault: false
+description: "Highest priority for core NeonHat application workloads."
+preemptionPolicy: PreemptLowerPriority
