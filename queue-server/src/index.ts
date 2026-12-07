@@ -1,64 +1,45 @@
-import { natsWrapper } from "./nats-wrapper";
-import PodCreatedListener from "./events/listeners/podCreatedListener";
-import http from "http";
-import { expirationQueue } from "./queues/expiration-queues";
+import express from "express";
+import { createServer } from "http";
+import { config } from "./config";
+import { connectToNats } from "./infrastructure/nats-connection";
+import { ticketQueue } from "./queues/ticket-queue";
 
-const connect = async () => {
-    // making sure that the enviromental variables exist 
-    // so we dont have a errror and so we can use the exclamation mark later
-    // to tall typescypt to not force the type check
-    if (!process.env.NATS_URL) {
-        throw new Error('NATS connection url not dffined') ;
-    }
-    if (!process.env.NATS_CLUSTER_ID) {
-        throw new Error('NATS cluster id not diffined') ;
-    }
-    if (!process.env.NATS_CLIENT_ID) {
-        throw new Error('NATS client id not diffined') ;
-    }
+async function start(): Promise<void> {
+  const nats = await connectToNats();
+  const app = express();
 
-    if (!process.env.REDIS_HOST) {
-        throw new Error('REDIS HOST not defined')
-    }
-    try {
+  app.get("/healthz", (_request, response) => {
+    response.status(200).json({ status: "ok" });
+  });
 
-        await natsWrapper.connect(process.env.NATS_CLUSTER_ID , process.env.NATS_CLIENT_ID , {
-            url : process.env.NATS_URL
-        }) ;
+  app.get("/readyz", (_request, response) => {
+    const redisReady = ticketQueue.client.status === "ready";
+    const natsReady = !nats.isClosed();
+    const ready = redisReady && natsReady;
 
-        natsWrapper.client.on('close' , () => {
-            console.log('NATS connection clossed') ;
-            process.exit() ;
-        })
+    response.status(ready ? 200 : 503).json({
+      status: ready ? "ok" : "not_ready",
+      checks: { redis: redisReady, nats: natsReady }
+    });
+  });
 
-        process.on('SIGINT' , () => natsWrapper.client.close()) ;
-        process.on('SIGTERM' , () => natsWrapper.client.close()) ;
-        
-        new PodCreatedListener(natsWrapper.client).listen() ;
+  const server = createServer(app);
+  server.listen(config.port, () => {
+    console.log(`Queue server listening on port ${config.port}`);
+  });
 
-        const healthServer = http.createServer((request, response) => {
-            if (request.url === "/healthz") {
-                response.writeHead(200, { "content-type": "application/json" });
-                response.end(JSON.stringify({ status: "ok" }));
-                return;
-            }
-            if (request.url === "/readyz") {
-                const redisReady = expirationQueue.client.status === "ready";
-                const status = redisReady ? 200 : 503;
-                response.writeHead(status, { "content-type": "application/json" });
-                response.end(JSON.stringify({
-                    status: redisReady ? "ok" : "not_ready",
-                    checks: { nats: true, redis: redisReady },
-                }));
-                return;
-            }
-            response.writeHead(404);
-            response.end();
-        });
-        healthServer.listen(Number(process.env.PORT) || 3000);
+  const shutdown = async () => {
+    server.close();
+    await ticketQueue.close();
+    await nats.close();
+  };
 
-    } catch (error) {
-        console.log(error)
-    }
+  process.once("SIGINT", shutdown);
+  process.once("SIGTERM", shutdown);
 }
-connect() ;
+
+start().catch((error: unknown) => {
+  console.error("Queue server startup failed", error);
+  void ticketQueue.close();
+  process.exitCode = 1;
+});

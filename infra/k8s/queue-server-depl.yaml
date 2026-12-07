@@ -17,7 +17,7 @@ spec:
       automountServiceAccountToken: false
       containers:
         - name: queue-server
-          image: ahmed0ahmed/neonhat-track-server
+          image: ahmed0ahmed/med-queue-server
           imagePullPolicy: IfNotPresent
           ports:
             - name: http
@@ -37,12 +37,6 @@ spec:
             periodSeconds: 5
             timeoutSeconds: 3
           env: 
-            - name: NATS_CLUSTER_ID
-              value: 'neonhat'
-            - name: NATS_CLIENT_ID
-              valueFrom:
-                fieldRef: 
-                  fieldPath: metadata.name
             - name: NATS_URL
               value: 'nats://nats-srv:4222'
             - name: REDIS_HOST

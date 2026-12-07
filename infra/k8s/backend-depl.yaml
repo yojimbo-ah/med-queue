@@ -17,9 +17,30 @@ spec:
         - name: auth
           image: ahmed0ahmed/med-backend
           imagePullPolicy : IfNotPresent
+          ports:
+            - name: http
+              containerPort: 3000
+          livenessProbe:
+            httpGet:
+              path: /healthz
+              port: http
+            initialDelaySeconds: 15
+            periodSeconds: 10
+            timeoutSeconds: 3
+          readinessProbe:
+            httpGet:
+              path: /readyz
+              port: http
+            initialDelaySeconds: 5
+            periodSeconds: 5
+            timeoutSeconds: 3
           env: 
             - name: MONGO_URI
-              value: 'mongodb://auth-mongo-srv:27017/auth?directConnection=true&replicaSet=rs0'
+              value: 'mongodb://backend-mongo-srv:27017/medqueue?directConnection=true&replicaSet=rs0'
+            - name: NATS_URL
+              value: 'nats://nats-srv:4222'
+            - name: FRONTEND_ORIGIN
+              value: 'http://localhost'
             - name : MONGO_SRV
               value : 'localhost:27017'
             - name: JWT_KEY

@@ -10,13 +10,9 @@ build:
     push: false
   artifacts:
     - image: ahmed0ahmed/med-backend
-      context: backend
+      context: .
       docker:
-        dockerfile: Dockerfile
-      sync:
-        manual:
-          - src: "src/**/*.ts"
-            dest: .
+        dockerfile: backend/Dockerfile
     - image: ahmed0ahmed/med-frontend
       context: frontend
       docker:
@@ -26,10 +22,6 @@ build:
           - src: "src/**/*.ts"
             dest: .
     - image: ahmed0ahmed/med-queue-server
-      context: queue-server
+      context: .
       docker:
-        dockerfile: Dockerfile
-      sync:
-        manual:
-          - src: "src/**/*.ts"
-            dest: .
+        dockerfile: queue-server/Dockerfile

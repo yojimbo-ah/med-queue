@@ -1,0 +1,23 @@
+import cookieParser from "cookie-parser";
+import cors from "cors";
+import express from "express";
+import helmet from "helmet";
+import type { NatsConnection } from "@nats-io/transport-node";
+import { config } from "./config";
+import { createHealthController } from "./controllers/health/health.controller";
+import { authRouter } from "./routes/auth.routes";
+
+export function createApp(nats: NatsConnection) {
+  const app = express();
+  const health = createHealthController(nats);
+
+  app.use(helmet());
+  app.use(cors({ origin: config.frontendOrigin, credentials: true }));
+  app.use(express.json());
+  app.use(cookieParser());
+  app.get("/healthz", health.health);
+  app.get("/readyz", health.readiness);
+  app.use("/api/auth", authRouter);
+
+  return app;
+}

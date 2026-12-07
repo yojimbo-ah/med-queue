@@ -16,23 +16,12 @@ spec:
       automountServiceAccountToken: false
       containers:
         - name: nats
-          image: nats-streaming:0.17.0
+          image: nats:2.11-alpine
           imagePullPolicy: IfNotPresent
-          args: [
-            '-p' ,
-            '4222' ,
-            '-m' ,
-            '8222' ,
-            '-hbi' ,
-            '5s' ,
-            '-hbt' ,
-            '5s' ,
-            '-hbf' ,
-            '2' ,
-            '-SD' ,
-            '-cid' ,
-            'medQueue' # options of the app with the name of the streaming service
-          ]
+          args: ["-js", "-sd", "/data", "-p", "4222", "-m", "8222"]
+          volumeMounts:
+            - name: nats-data
+              mountPath: /data
           ports:
             - name: client
               containerPort: 4222
@@ -52,6 +41,9 @@ spec:
             initialDelaySeconds: 5
             periodSeconds: 5
             timeoutSeconds: 3
+      volumes:
+        - name: nats-data
+          emptyDir: {}
 ---
 apiVersion: v1
 kind: Service

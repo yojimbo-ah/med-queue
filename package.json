@@ -1,0 +1,17 @@
+{
+  "name": "dz-medqueue",
+  "version": "1.0.0",
+  "private": true,
+  "workspaces": [
+    "backend",
+    "queue-server"
+  ],
+  "scripts": {
+    "build": "tsc -b",
+    "build:common": "npm run build --prefix common",
+    "clean": "tsc -b --clean && npm run clean --prefix common",
+    "typecheck": "tsc -b --pretty false",
+    "dev:backend": "npm run dev --workspace @dz-medqueue/backend",
+    "dev:queue-server": "npm run dev --workspace @dz-medqueue/queue-server"
+  }
+}
