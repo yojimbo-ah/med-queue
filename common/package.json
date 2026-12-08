@@ -18,12 +18,14 @@
   },
   "scripts": {
     "prepack": "npm run build",
-    "build": "tsc -b",
-    "clean": "tsc -b --clean",
+    "build": "npm run clean && tsc -b",
+    "clean": "rimraf ./dist ./tsconfig.tsbuildinfo",
+    "pub": "git add . && git commit -m \"Updates\" && npm version patch --no-git-tag-version && npm run build && npm publish --access public",
     "typecheck": "tsc -b --pretty false"
   },
   "devDependencies": {
     "@types/node": "^22.10.5",
+    "rimraf": "^6.1.4",
     "typescript": "^5.7.2"
   },
   "dependencies": {
