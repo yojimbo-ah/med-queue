@@ -39,6 +39,12 @@ spec:
               value: 'mongodb://backend-mongo-srv:27017/medqueue?directConnection=true&replicaSet=rs0'
             - name: NATS_URL
               value: 'nats://nats-srv:4222'
+            - name: NATS_CLUSTER_ID
+              value: 'med-queue'
+            - name: NATS_CLIENT_ID
+              valueFrom:
+                fieldRef:
+                  fieldPath: metadata.name
             - name: FRONTEND_ORIGIN
               value: 'http://localhost'
             - name : MONGO_SRV

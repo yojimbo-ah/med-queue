@@ -1,10 +1,8 @@
 apiVersion: skaffold/v2beta29
 kind: Config
 metadata:
-  name: racer
+  name: med-queue
 
-# Kustomize owns the environment-specific Kubernetes manifests. Production is
-# the safe default; use "-p test" for the load-test overlay.
 build:
   local:
     push: false
@@ -13,15 +11,41 @@ build:
       context: .
       docker:
         dockerfile: backend/Dockerfile
-    - image: ahmed0ahmed/med-frontend
-      context: frontend
-      docker:
-        dockerfile: Dockerfile
       sync:
         manual:
-          - src: "src/**/*.ts"
-            dest: .
+          - src: "backend/src/**/*.ts"
+            dest: backend/src
     - image: ahmed0ahmed/med-queue-server
       context: .
       docker:
         dockerfile: queue-server/Dockerfile
+      sync:
+        manual:
+          - src: "queue-server/src/**/*.ts"
+            dest: queue-server/src
+deploy:
+  kustomize:
+    paths:
+      - infra/overlays/development
+portForward:
+  - resourceType: service
+    resourceName: backend-srv
+    port: 3000
+  - resourceType: service
+    resourceName: queue-server-srv
+    port: 3000
+    localPort: 3001
+profiles:
+  - name: development
+    deploy:
+      kustomize:
+        paths:
+          - infra/overlays/development
+  - name: production
+    build:
+      local:
+        push: true
+    deploy:
+      kustomize:
+        paths:
+          - infra/overlays/production

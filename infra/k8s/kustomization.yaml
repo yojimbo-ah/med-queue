@@ -1,0 +1,11 @@
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+resources:
+  - backend-depl.yaml
+  - backend-mongo-depl.yaml
+  - frontend-depl.yaml
+  - ingress-depl.yaml
+  - med-priority-config.yaml
+  - nats-depl.yaml
+  - queue-server-depl.yaml
+  - redis-depl.yaml

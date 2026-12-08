@@ -2,15 +2,24 @@ import { createServer } from "http";
 import mongoose from "mongoose";
 import { config } from "./config";
 import { createApp } from "./app";
-import { connectToNats } from "./infrastructure/nats-connection";
+import { natsWrapper } from "./infrastructure/nats-wrapper";
 
 async function start(): Promise<void> {
-  const nats = await connectToNats();
-
   try {
     await mongoose.connect(config.mongoUri);
-    const server = createServer(createApp(nats));
 
+    await natsWrapper.connect(config.natsClusterId, config.natsClientId, {
+      url: config.natsUrl
+    });
+
+    const server = createServer(createApp());
+    natsWrapper.client.on("close", () => {
+      if (natsWrapper.isClosing) {
+        return;
+      }
+      console.error("NATS Streaming connection closed");
+      process.exit(1);
+    });
     server.listen(config.port, () => {
       console.log(`Backend listening on port ${config.port}`);
     });
@@ -18,13 +27,15 @@ async function start(): Promise<void> {
     const shutdown = async () => {
       server.close();
       await mongoose.disconnect();
-      await nats.close();
+      natsWrapper.close();
     };
 
     process.once("SIGINT", shutdown);
     process.once("SIGTERM", shutdown);
+
   } catch (error) {
-    await nats.close();
+    await mongoose.disconnect();
+    natsWrapper.close();
     throw error;
   }
 }
