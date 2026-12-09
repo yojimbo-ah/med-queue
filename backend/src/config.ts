@@ -7,6 +7,20 @@ function required(name: string, fallback?: string): string {
   }
   return value;
 }
+const accessJwtKey = required("ACCESS_JWT_KEY");
+const refreshJwtKey = required("JWT_KEY");
+
+if (accessJwtKey.length < 32 || refreshJwtKey.length < 32) {
+  throw new Error("JWT secrets must each be at least 32 characters long");
+}
+
+if (accessJwtKey === refreshJwtKey) {
+  throw new Error("Access and refresh JWT secrets must be different");
+}
+
+// thse must change before switching to deployment 
+// in case of any error always return here for seeing why 
+// it possibly happened
 
 export const config = {
   port: Number(process.env.PORT ?? 3000),
@@ -17,5 +31,8 @@ export const config = {
     "NATS_CLIENT_ID",
     `med-queue-backend-${process.env.HOSTNAME ?? "local"}-${process.pid}`
   ),
-  frontendOrigin: required("FRONTEND_ORIGIN", "http://localhost:5173")
+  frontendOrigin: required("FRONTEND_ORIGIN", "http://localhost:5173"),
+  accessJwtKey,
+  refreshJwtKey,
+  nodeEnv: process.env.NODE_ENV ?? "development"
 };

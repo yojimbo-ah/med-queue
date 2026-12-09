@@ -3,6 +3,7 @@ import mongoose from "mongoose";
 import { config } from "./config";
 import { createApp } from "./app";
 import { natsWrapper } from "./infrastructure/nats-wrapper";
+import { initializeSocketServer } from "./infrastructure/socket-io";
 
 async function start(): Promise<void> {
   try {
@@ -13,6 +14,7 @@ async function start(): Promise<void> {
     });
 
     const server = createServer(createApp());
+    const io = initializeSocketServer(server);
     natsWrapper.client.on("close", () => {
       if (natsWrapper.isClosing) {
         return;
@@ -25,7 +27,9 @@ async function start(): Promise<void> {
     });
 
     const shutdown = async () => {
-      server.close();
+      await new Promise<void>((resolve) => {
+        io.close(() => resolve());
+      });
       await mongoose.disconnect();
       natsWrapper.close();
     };

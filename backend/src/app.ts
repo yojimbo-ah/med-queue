@@ -1,6 +1,6 @@
 import cookieParser from "cookie-parser";
 import cors from "cors";
-import express from "express";
+import express, { type ErrorRequestHandler } from "express";
 import helmet from "helmet";
 import { config } from "./config";
 import { createHealthController } from "./controllers/health/health.controller";
@@ -18,6 +18,11 @@ export function createApp() {
   app.get("/healthz", health.health);
   app.get("/readyz", health.readiness);
   app.use("/api/auth", authRouter);
+  const errorHandler: ErrorRequestHandler = (error, _request, response, _next) => {
+    console.error("Request failed", error);
+    response.status(500).json({ error: "Internal server error" });
+  };
+  app.use(errorHandler);
 
   return app;
 }

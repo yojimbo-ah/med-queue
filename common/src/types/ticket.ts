@@ -9,6 +9,7 @@ export enum TicketStatus {
 
 export enum UserRole {
   Patient = "patient",
+  User = "user",
   Secretary = "secretary",
   Doctor = "doctor"
 }
