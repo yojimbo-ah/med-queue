@@ -10,7 +10,10 @@ async function start(): Promise<void> {
     await mongoose.connect(config.mongoUri);
 
     await natsWrapper.connect(config.natsClusterId, config.natsClientId, {
-      url: config.natsUrl
+      url: config.natsUrl ,
+      maxReconnectAttempts : -1 ,
+      reconnectTimeWait : 2000 ,
+      waitOnFirstConnect : true
     });
 
     const server = createServer(createApp());

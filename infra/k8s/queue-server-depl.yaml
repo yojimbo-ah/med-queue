@@ -13,6 +13,12 @@ spec:
       labels:
         app: queue-server
     spec:
+      # similair to the backend service we will use busy box to gave nats the chance to set
+      # in before creating the conenction between the server and the broker 
+      initContainers:
+        - name: wait-for-nats
+          image: busybox:1.36
+          command: ['sh', '-c', 'until nc -z nats-srv 4222; do echo waiting for nats; sleep 2; done']
       priorityClassName: med-app-high
       automountServiceAccountToken: false
       containers:

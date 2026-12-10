@@ -13,6 +13,13 @@ spec:
       labels:
         app: backend
     spec:
+      # we init busy box here since it will make the backend server wait for the
+      # nats connection to set in before trying to initiliaze the connection 
+      # to the message broker
+      initContainers:
+        - name: wait-for-nats
+          image: busybox:1.36
+          command: ['sh', '-c', 'until nc -z nats-srv 4222; do echo waiting for nats; sleep 2; done']
       containers:
         - name: auth
           image: ahmed0ahmed/medqueue-backend
