@@ -17,7 +17,7 @@ spec:
       automountServiceAccountToken: false
       containers:
         - name: queue-server
-          image: ahmed0ahmed/med-queue-server
+          image: ahmed0ahmed/medqueue-queue-server
           imagePullPolicy: IfNotPresent
           ports:
             - name: http

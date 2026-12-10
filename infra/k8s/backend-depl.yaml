@@ -15,7 +15,7 @@ spec:
     spec:
       containers:
         - name: auth
-          image: ahmed0ahmed/med-backend
+          image: ahmed0ahmed/medqueue-backend
           imagePullPolicy : IfNotPresent
           ports:
             - name: http

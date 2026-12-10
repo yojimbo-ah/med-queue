@@ -7,7 +7,7 @@ build:
   local:
     push: false
   artifacts:
-    - image: ahmed0ahmed/med-backend
+    - image: ahmed0ahmed/medqueue-backend
       context: .
       docker:
         dockerfile: backend/Dockerfile
@@ -15,7 +15,7 @@ build:
         manual:
           - src: "backend/src/**/*.ts"
             dest: backend/src
-    - image: ahmed0ahmed/med-queue-server
+    - image: ahmed0ahmed/medqueue-queue-server
       context: .
       docker:
         dockerfile: queue-server/Dockerfile
