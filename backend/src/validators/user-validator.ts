@@ -16,7 +16,8 @@ const sendValidationErrors: RequestHandler = (request, response, next) => {
     }))
   });
 };
-
+// these are the register validators  , they get written in array format 
+// and added as middleware in the router and the library does the rest 
 export const registerValidation = [
   body("firstName")
     .isString()

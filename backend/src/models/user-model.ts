@@ -1,4 +1,4 @@
-import mongoose, { type Document, type Model } from "mongoose";
+import mongoose, { type Document, type Model, type Types } from "mongoose";
 import { UserRole } from "@med-queue/common";
 import { Password } from "../services/password";
 
@@ -8,21 +8,38 @@ export interface UserAttrs {
   email: string;
   password: string;
   phoneNumber: string;
+  clinicId?: Types.ObjectId;
   role?: UserRole;
 }
 
-interface UserDocument extends Document {
+export interface UserDocument extends Document {
   firstName: string;
   lastName: string;
   email: string;
   password: string;
   phoneNumber: string;
+  clinicId?: Types.ObjectId;
   role: UserRole;
   refreshTokenIds: Map<string, boolean>;
 }
 
-interface UserModel extends Model<UserDocument> {
+export interface UserModel extends Model<UserDocument> {
   build(attrs: UserAttrs): UserDocument;
+}
+
+export interface DoctorAttrs extends UserAttrs {
+  clinicId: Types.ObjectId;
+  role: UserRole.Doctor;
+  specialtyId: Types.ObjectId;
+}
+
+export interface DoctorDocument extends UserDocument {
+  clinicId: Types.ObjectId;
+  specialtyId: Types.ObjectId;
+}
+
+interface DoctorModel extends Model<DoctorDocument> {
+  build(attrs: DoctorAttrs): DoctorDocument;
 }
 
 const userSchema = new mongoose.Schema(
@@ -55,6 +72,10 @@ const userSchema = new mongoose.Schema(
       required: true,
       trim: true
     },
+    clinicId: {
+      type: mongoose.Schema.Types.ObjectId,
+      ref: "Clinic"
+    },
     role: {
       type: String,
       enum: Object.values(UserRole),
@@ -70,6 +91,7 @@ const userSchema = new mongoose.Schema(
   },
   {
     timestamps: true,
+    discriminatorKey: "role",
     toJSON: {
       transform(_document, result) {
         return {
@@ -85,6 +107,15 @@ const userSchema = new mongoose.Schema(
   }
 );
 
+userSchema.pre("validate", function () {
+  if (
+    (this.role === UserRole.Secretary || this.role === UserRole.Doctor) &&
+    !this.clinicId
+  ) {
+    this.invalidate("clinicId", "Staff users must belong to a clinic");
+  }
+});
+
 userSchema.pre("save", async function () {
   // runs before we save the password into the db 
   // one way hash
@@ -96,5 +127,21 @@ userSchema.pre("save", async function () {
 userSchema.statics.build = (attrs: UserAttrs) => new User(attrs);
 
 const User = mongoose.model<UserDocument, UserModel>("User", userSchema);
+
+const doctorSchema = new mongoose.Schema({
+  specialtyId: {
+    type: mongoose.Schema.Types.ObjectId,
+    ref: "Specialty",
+    required: true
+  }
+});
+
+export const Doctor = User.discriminator<DoctorDocument, DoctorModel>(
+  "Doctor",
+  doctorSchema,
+  UserRole.Doctor
+);
+
+Doctor.build = (attrs: DoctorAttrs) => new Doctor(attrs);
 
 export default User;

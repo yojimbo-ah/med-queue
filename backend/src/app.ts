@@ -6,6 +6,7 @@ import { config } from "./config";
 import { createHealthController } from "./controllers/health/health.controller";
 import { natsWrapper } from "./infrastructure/nats-wrapper";
 import { authRouter } from "./routes/auth.routes";
+import { clinicRouter } from "./routes/clinic.routes";
 
 export function createApp() {
   const app = express();
@@ -18,6 +19,7 @@ export function createApp() {
   app.get("/healthz", health.health);
   app.get("/readyz", health.readiness);
   app.use("/api/auth", authRouter);
+  app.use("/api/clinics", clinicRouter);
   const errorHandler: ErrorRequestHandler = (error, _request, response, _next) => {
     console.error("Request failed", error);
     response.status(500).json({ error: "Internal server error" });

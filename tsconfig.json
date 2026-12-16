@@ -1,6 +1,7 @@
 {
   "files": [],
   "references": [
+    { "path": "./common" },
     { "path": "./backend" },
     { "path": "./queue-server" }
   ]

@@ -71,6 +71,10 @@ export function asyncHandler(
 }
 
 export function isDuplicateEmailError(error: unknown): boolean {
+  return isDuplicateKeyError(error);
+}
+
+export function isDuplicateKeyError(error: unknown): boolean {
   return (
     typeof error === "object" &&
     error !== null &&
