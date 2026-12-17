@@ -3,11 +3,14 @@ import mongoose from "mongoose";
 import { config } from "./config";
 import { createApp } from "./app";
 import { natsWrapper } from "./infrastructure/nats-wrapper";
+import { redisClient } from "./infrastructure/redis-client";
 import { initializeSocketServer } from "./infrastructure/socket-io";
 
 async function start(): Promise<void> {
   try {
     await mongoose.connect(config.mongoUri);
+    await redisClient.connect();
+    await redisClient.ping();
 
     await natsWrapper.connect(config.natsClusterId, config.natsClientId, {
       url: config.natsUrl ,
@@ -33,6 +36,7 @@ async function start(): Promise<void> {
       await new Promise<void>((resolve) => {
         io.close(() => resolve());
       });
+      await redisClient.quit();
       await mongoose.disconnect();
       natsWrapper.close();
     };
@@ -41,6 +45,7 @@ async function start(): Promise<void> {
     process.once("SIGTERM", shutdown);
 
   } catch (error) {
+    redisClient.disconnect();
     await mongoose.disconnect();
     natsWrapper.close();
     throw error;

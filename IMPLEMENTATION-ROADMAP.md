@@ -19,8 +19,8 @@ phase.
 - **Clinic request API:** doctors can submit requests; admins can list,
   approve, and reject them. Approval creates a Clinic and has a retryable
   provisioning state. Routes are mounted at `/api/clinics`.
-- **Checks last run:** `npm run build` and `npm run test --workspace
-  @dz-medqueue/backend` passed (13 tests).
+- **Checks last run:** Workspace build and backend tests passed (19 tests)
+  after the first serialized-command slice.
 
 ## Remaining work, in dependency order
 
@@ -36,20 +36,29 @@ phase.
 
 ### 2. Serialized command pipeline
 
-- Add a command receipt/idempotency model keyed by consultation day and
-  client-supplied command ID.
-- Serialize all state-changing operations per day (Redis lock or BullMQ
-  per-day processing); retries and concurrent submissions must not duplicate
+- **Implemented first slice:** the backend uses a renewable Redis lock keyed
+  by consultation day. `transitionTicket` re-reads under that lock, validates
+  through the domain transition table, conditionally updates by `_id` and
+  expected status, rejects a zero `modifiedCount`, and writes a
+  `TicketTransition` audit record. Backend readiness now includes Redis.
+- **Implemented receipt slice:** `CommandReceipt` is uniquely keyed by
+  consultation day and client command ID. Ticket transitions hash their
+  request, return the stored result for an identical retry, and reject reuse of
+  an ID for a different request. The ticket update, audit record, and receipt
+  are committed in one MongoDB transaction.
+- **Implemented ticket-creation slice:** `createTicket` uses the same day lock,
+  transaction, and receipt path. It allocates sequence numbers with atomic
+  `$inc`, enforces open-day, active-patient, duration, and daily-capacity rules,
+  and assigns emergency priority server-side. Emergencies bypass capacity.
+- Route each remaining state-changing operation through the same day lock and
+  command receipt path; retries and concurrent submissions must not duplicate
   work.
-- Implement the single I/O transition function: validate with the domain
-  transition table, conditionally update using `_id` + expected status, reject
-  `modifiedCount === 0`, and write a TicketTransition audit record.
-- Allocate ticket sequence numbers using atomic `$inc` on ConsultationDay.
 - Keep arrival/check-in as an attribute update, not a status transition.
 - Recompute ETAs and update affected notification jobs/broadcast state as part
   of the serialized mutation flow.
 - Ensure terminal tickets release the active-patient/day uniqueness constraint.
-- Test duplicate command IDs and competing commands for the same day.
+- Test duplicate command IDs and competing commands for the same day across
+  every command.
 
 ### 3. Consultation-day and ticket API
 
@@ -130,6 +139,8 @@ phase.
 - Existing auth routes are mounted at `/api/auth`.
 - Clinic request routes are mounted at `/api/clinics`; clinic creation is
   admin-approved rather than public/direct.
+- Future state-changing API controllers should take command IDs from the
+  `Idempotency-Key` request header.
 - `common/src/types/ticket.ts` still contains legacy ticket statuses alongside
   the new consultation statuses. Migrate consumers deliberately; do not remove
   the legacy enum until all references are updated.
@@ -141,6 +152,10 @@ phase.
 
 ## Resume point
 
-Start with **Phase 1: staff account provisioning**, then pause for review. Do
-not implement ticket controllers until Phase 2 provides the serialized command
-path.
+Continue **Phase 2: serialized command pipeline** after review of the
+receipt-backed ticket creation and transition slices. Next, implement the
+remaining serialized mutations, ETA recomputation, and command-path tests
+before adding ticket controllers. Staff-account provisioning from Phase 1
+remains pending because the user chose to work on commands first. Pause for
+review between sections, and do not implement ticket controllers until the
+serialized command path is complete.

@@ -6,7 +6,10 @@ import mongoose from "mongoose";
 // the health and the readinness probe 
 // they are indentified by there route inside the config files 
 // with how kubernetes should react to data received by them 
-export function createHealthController(isNatsConnected: () => boolean) {
+export function createHealthController(
+  isNatsConnected: () => boolean,
+  isRedisConnected: () => boolean
+) {
   const health: RequestHandler = (_request, response) => {
     response.status(200).json({ status: "ok" });
   };
@@ -14,11 +17,12 @@ export function createHealthController(isNatsConnected: () => boolean) {
   const readiness: RequestHandler = (_request, response) => {
     const mongoReady = mongoose.connection.readyState === 1;
     const natsReady = isNatsConnected();
-    const ready = mongoReady && natsReady;
+    const redisReady = isRedisConnected();
+    const ready = mongoReady && natsReady && redisReady;
 
     response.status(ready ? 200 : 503).json({
       status: ready ? "ok" : "not_ready",
-      checks: { mongo: mongoReady, nats: natsReady }
+      checks: { mongo: mongoReady, nats: natsReady, redis: redisReady }
     });
   };
 

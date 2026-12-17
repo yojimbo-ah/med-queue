@@ -4,6 +4,7 @@ import mongoose from "mongoose";
 import {
   Clinic,
   ClinicRequest,
+  CommandReceipt,
   ConsultationDay,
   Doctor,
   Specialty,
@@ -65,6 +66,13 @@ test("model build methods create documents with the declared types", () => {
     from: ConsultationTicketStatus.Waiting,
     to: ConsultationTicketStatus.Called
   });
+  const receipt = CommandReceipt.build({
+    consultationDayId: day._id,
+    commandId: "command-call-1",
+    commandType: "ticket-transition",
+    requestHash: "a".repeat(64),
+    result: { dayId: day._id.toString(), status: ConsultationTicketStatus.Called }
+  });
 
   assert.equal(clinic.name, "North Clinic");
   assert.equal(specialty.code, "CARD");
@@ -73,6 +81,7 @@ test("model build methods create documents with the declared types", () => {
   assert.equal(ticket.status, ConsultationTicketStatus.Waiting);
   assert.match(ticket.qrToken, /^[a-f0-9]{32}$/);
   assert.equal(transition.from, ConsultationTicketStatus.Waiting);
+  assert.equal(receipt.commandId, "command-call-1");
 });
 
 test("Doctor extends User in the same Mongo collection", () => {
@@ -116,10 +125,28 @@ test("Ticket declares the required waiting-line and active-patient indexes", () 
   assert.ok(
     indexes.some(
       ([keys, options]) =>
+        JSON.stringify(keys) === JSON.stringify({ dayId: 1, seq: 1 }) &&
+        options.unique === true
+    )
+  );
+  assert.ok(
+    indexes.some(
+      ([keys, options]) =>
         JSON.stringify(keys) === JSON.stringify({ dayId: 1, patientId: 1 }) &&
         options.unique === true &&
         JSON.stringify(options.partialFilterExpression) ===
           JSON.stringify({ activePatient: true })
     )
   );
+});
+
+test("CommandReceipt enforces one receipt per consultation day and command ID", () => {
+  const index = CommandReceipt.schema.indexes().find(
+    ([keys]) =>
+      JSON.stringify(keys) ===
+      JSON.stringify({ consultationDayId: 1, commandId: 1 })
+  );
+
+  assert.ok(index);
+  assert.equal(index[1].unique, true);
 });

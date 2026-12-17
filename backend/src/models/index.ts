@@ -1,5 +1,6 @@
 export { Clinic } from "./clinic-model";
 export { ClinicRequest } from "./clinic-request-model";
+export { CommandReceipt } from "./command-receipt-model";
 export { ConsultationDay } from "./consultation-day-model";
 export { Doctor } from "./user-model";
 export { Specialty } from "./specialty-model";

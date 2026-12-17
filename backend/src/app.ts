@@ -5,12 +5,16 @@ import helmet from "helmet";
 import { config } from "./config";
 import { createHealthController } from "./controllers/health/health.controller";
 import { natsWrapper } from "./infrastructure/nats-wrapper";
+import { redisClient } from "./infrastructure/redis-client";
 import { authRouter } from "./routes/auth.routes";
 import { clinicRouter } from "./routes/clinic.routes";
 
 export function createApp() {
   const app = express();
-  const health = createHealthController(() => natsWrapper.isConnected);
+  const health = createHealthController(
+    () => natsWrapper.isConnected,
+    () => redisClient.status === "ready"
+  );
 
   app.use(helmet());
   app.use(cors({ origin: config.frontendOrigin, credentials: true }));

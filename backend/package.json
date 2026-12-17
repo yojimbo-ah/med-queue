@@ -7,7 +7,7 @@
     "dev": "tsx watch src/index.ts",
     "build": "tsc -b",
     "start": "node dist/index.js",
-    "test": "tsx --test src/domain/ticket-domain.test.ts src/models/models.test.ts",
+    "test": "tsx --test src/domain/ticket-domain.test.ts src/models/models.test.ts src/commands/day-command-lock.test.ts src/commands/transition-ticket.test.ts src/commands/create-ticket.test.ts",
     "typecheck": "tsc -b --pretty false"
   },
   "dependencies": {
@@ -20,6 +20,7 @@
     "express": "^4.21.2",
     "express-validator": "^7.3.2",
     "helmet": "^8.0.0",
+    "ioredis": "^5.4.2",
     "mongoose": "^8.9.5",
     "node-nats-streaming": "^0.3.2",
     "socket.io": "^4.8.4"

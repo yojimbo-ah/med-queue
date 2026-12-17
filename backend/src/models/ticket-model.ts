@@ -123,6 +123,7 @@ const ticketSchema = new mongoose.Schema(
 );
 
 ticketSchema.index({ dayId: 1, status: 1, priorityRank: 1, seq: 1 });
+ticketSchema.index({ dayId: 1, seq: 1 }, { unique: true });
 ticketSchema.index(
   { dayId: 1, patientId: 1 },
   { unique: true, partialFilterExpression: { activePatient: true } }
